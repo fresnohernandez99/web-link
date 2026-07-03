@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WebLink Interop Test</title>
+    <style>
+        :root {
+            --primary: #6750A4;
+            --secondary: #006A6A;
+            --background: #F4F4F9;
+            --surface: #FFFFFF;
+            --text: #1C1B1F;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--background);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .card {
+            background: var(--surface);
+            padding: 24px;
+            border-radius: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            width: 100%;
+            max-width: 400px;
+            margin-bottom: 20px;
+        }
+        h2 { color: var(--primary); margin-top: 0; }
+        input {
+            width: 100%;
+            padding: 12px;
+            margin: 10px 0;
+            border: 2px solid #EADDFF;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: opacity 0.2s;
+        }
+        button:active { opacity: 0.8; }
+        .log {
+            width: 100%;
+            max-width: 400px;
+            background: #21005D;
+            color: #EADDFF;
+            padding: 15px;
+            border-radius: 12px;
+            font-family: monospace;
+            height: 200px;
+            overflow-y: auto;
+            box-sizing: border-box;
+        }
+        .log-entry {
+            border-bottom: 1px solid #4F378B;
+            padding: 5px 0;
+            font-size: 14px;
+        }
+        .status {
+            font-size: 12px;
+            margin-top: 8px;
+            color: var(--secondary);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="card">
+        <h2>Web Dashboard</h2>
+        <p>Send a message to the Android Native Console:</p>
+        <input type="text" id="messageInput" placeholder="Type something..." value="Hello from Web!">
+        <button onclick="sendToAndroid()">Send to Android</button>
+        <div id="status" class="status">Bridge Ready</div>
+    </div>
+
+    <div class="card" style="background: transparent; box-shadow: none; padding: 0;">
+        <h3 style="margin-bottom: 8px;">Incoming from Android:</h3>
+        <div id="messageLog" class="log">
+            <div class="log-entry">Waiting for messages...</div>
+        </div>
+    </div>
+
+    <script>
+        const messageLog = document.getElementById('messageLog');
+        const statusDiv = document.getElementById('status');
+
+        // Function called by Android (Kotlin)
+        function receiveMessage(msg) {
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.innerText = `[${new Date().toLocaleTimeString()}] ${msg}`;
+
+            if (messageLog.innerHTML.includes("Waiting for messages...")) {
+                messageLog.innerHTML = "";
+            }
+
+            messageLog.prepend(entry);
+
+            // Visual feedback
+            document.body.style.backgroundColor = "#EADDFF";
+            setTimeout(() => document.body.style.backgroundColor = "#F4F4F9", 300);
+        }
+
+        // Function to send message to Android (Kotlin)
+        function sendToAndroid() {
+            const input = document.getElementById('messageInput');
+            const val = input.value;
+
+            if (window.AndroidBridge) {
+                window.AndroidBridge.postMessage(val);
+                statusDiv.innerText = "Sent: " + val;
+                statusDiv.style.color = "green";
+                setTimeout(() => statusDiv.innerText = "Bridge Ready", 2000);
+            } else {
+                statusDiv.innerText = "Error: AndroidBridge not found";
+                statusDiv.style.color = "red";
+            }
+        }
+
+        // Initial check
+        window.onload = () => {
+            if (!window.AndroidBridge) {
+                statusDiv.innerText = "Warning: Not running in WebLink App";
+                statusDiv.style.color = "orange";
+            }
+        };
+    </script>
+</body>
+</html>

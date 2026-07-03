@@ -1,0 +1,4 @@
+<resources>
+
+    <style name="Theme.WebLink" parent="Theme.MaterialComponents.Light" />
+</resources>
